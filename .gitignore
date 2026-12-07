@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.expo/
+*.apk
+*.aab
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+.vercel
+
+# the brief and research notes, kept local
+docs

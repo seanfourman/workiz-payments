@@ -1,0 +1,6 @@
+# Upload only what the server needs (never docs/, the app, or secrets).
+/*
+!/server
+!/shared
+server/.env
+server/node_modules
