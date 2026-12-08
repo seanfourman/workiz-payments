@@ -84,7 +84,7 @@ sequenceDiagram
 
 The simulated failure *after* saving is on purpose: the app shows Retry, sends the same key, and gets back the payment that was already saved, never a second one. Pay is disabled while a request is in flight, and every request times out after 15 seconds.
 
-**Home and Reports.** Both screens load `GET /payments` each time they come into view (or when the technician taps Try again after a failed load), so Home shows a new payment as soon as the pay screen closes, straight from the server. Reports turns the date range (in the phone's time zone; the end date counts in full), method and status into the query string; the server filters and computes the totals.
+**Home, Reports and Account.** `usePayments` in `app/src/api.ts` keeps the last answer to each query in one cache shared by all screens. A screen opens with the cached answer and asks `GET /payments` again each time it comes into view (or when the technician taps Try again after a failed load); when the answer changed, new rows fade in and the others slide down (`LayoutAnimation`). After Charge, the pay screen puts the payment the server returned at the top of the cached list, so Home shows it the moment the form closes, without waiting for another request. A failed load drops that query's cache and shows the error, never numbers that may be out of date. Reports turns the date range (in the phone's time zone; the end date counts in full), method and status into the query string; the server filters and computes the totals.
 
 ## Validation
 

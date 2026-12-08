@@ -1,14 +1,17 @@
 // Talks to the server: the session token, timeouts, readable errors, and loading payments.
 import * as SecureStore from 'expo-secure-store'
 import { router, useFocusEffect } from 'expo-router'
-import { useCallback, useState } from 'react'
-import type { Payment, summarize } from '../../shared/validation'
+import { useCallback, useReducer, useRef, useState } from 'react'
+import { LayoutAnimation } from 'react-native'
+import { summarize, type Payment } from '../../shared/validation'
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://workiz-payments.vercel.app'
 
 // Kept in memory for requests and in the device keychain so the session survives a restart.
 let token: string | null = null
 let email = '' // shown on the Account tab
+// The last answer to each payments query, shared by every screen: a screen opens with it and refreshes in the background.
+const cache = new Map<string, Report>()
 export const isLoggedIn = () => token !== null
 export const userEmail = () => email
 export async function loadSession() {
@@ -17,6 +20,7 @@ export async function loadSession() {
 }
 
 async function setSession(value: string | null, user = '') {
+  cache.clear() // a new session never sees the last one's payments
   token = value
   email = user
   await (value ? SecureStore.setItemAsync('token', value) : SecureStore.deleteItemAsync('token'))
@@ -70,25 +74,45 @@ export function dayStart(daysAgo: number) {
 
 export type Report = { payments: Payment[]; totals: ReturnType<typeof summarize> }
 
-/** Loads payments each time the screen comes into view, so Home updates right after a new payment. */
+/** After Charge: puts the payment the server confirmed at the top of the unfiltered list, so Home shows it the moment the form closes. */
+export function addPayment(payment: Payment) {
+  const all = cache.get('') // the query with no filters, used by Home and Account
+  if (!all) return
+  const payments = [payment, ...all.payments.filter(p => p.id !== payment.id)] // a retry can return a payment already listed
+  cache.set('', { payments, totals: summarize(payments) })
+}
+
+/** Payments for a query: the cached answer at once, then the server's answer each time the screen comes into view. */
 export function usePayments(query: Record<string, string>) {
-  const [report, setReport] = useState<Report>()
+  const qs = Object.entries(query).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')
+  const report = cache.get(qs)
+  const drawn = useRef(report) // what the screen shows right now
+  drawn.current = report
+  const [, redraw] = useReducer((n: number) => n + 1, 0)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0) // "Try again" bumps it, which loads again
-  const qs = Object.entries(query).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')
   useFocusEffect(
     useCallback(() => {
       let current = true // ignore answers to an older filter
+      // Redraws only on a real change, animated: new rows fade in and the rest slide down instead of the list jumping.
+      const show = (next: Report | undefined) => {
+        if (JSON.stringify(next) === JSON.stringify(drawn.current)) return
+        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut)
+        redraw()
+      }
+      show(cache.get(qs)) // another screen or a new payment may have changed it while this screen was hidden
       api<Report>(`/payments?${qs}`).then(
         r => {
           if (!current) return
-          setReport(r)
+          cache.set(qs, r)
           setError('')
+          show(r)
         },
         e => {
           if (!current) return
-          setReport(undefined) // never show old totals under a new filter
+          cache.delete(qs) // show the error, never numbers that may be out of date
           setError(e.message)
+          redraw()
         },
       )
       return () => {

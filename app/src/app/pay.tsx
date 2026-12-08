@@ -3,7 +3,7 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { Alert, ScrollView, Text, TextInput, View } from 'react-native'
 import { cardBrand, toCents, validatePayment, type Method, type Payment, type PaymentInput } from '../../../shared/validation'
-import { api } from '../api'
+import { addPayment, api } from '../api'
 import { scanCard, scanCheck } from '../ocr'
 import { Scanner } from '../Scanner'
 import { Banner, Button, Field, Segmented, colors, money, s } from '../ui'
@@ -50,6 +50,7 @@ export default function Pay() {
     setFailure('')
     try {
       const payment = await api<Payment>('/payments', { method: 'POST', body: input, headers: { 'idempotency-key': key } })
+      addPayment(payment)
       Alert.alert(`${money(payment.amountCents)} from ${payment.customer}`, outcome[payment.status])
       router.back()
     } catch (e) {
