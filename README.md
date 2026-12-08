@@ -5,7 +5,7 @@ A mobile app field technicians use to collect payments on the job, and the API b
 - **App:** Expo (React Native + TypeScript), runs in Expo Go on iOS and Android.
 - **API:** Node.js + Express + TypeScript on Vercel, storing data in Upstash Redis.
 - **Live API:** https://workiz-payments.vercel.app (the app uses it by default)
-- **Android APK:** https://expo.dev/artifacts/eas/V5_P2oLP87BcyaCC4xf8fpPIPqam0KiKR6ojraqpzi0.apk (EAS preview build, uses the live API)
+- **Android APK:** https://github.com/seanfourman/workiz-payments/releases/download/v1.0/workiz-payments.apk (EAS preview build, uses the live API)
 - **Video:** _link added after recording_
 
 Log in with `tech@workiz.com` / `Workiz123!`.
