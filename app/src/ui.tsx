@@ -1,6 +1,6 @@
 // The Workiz look (tokens from docs/research/workiz) and the few building blocks every screen shares.
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useRef, useState, type ComponentProps } from 'react'
+import { useEffect, useRef, useState, type ComponentProps } from 'react'
 import { ActivityIndicator, Animated, Modal, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextInputProps } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { Payment } from '../../shared/validation'
@@ -139,8 +139,14 @@ export function PaymentRow({ payment: p }: { payment: Payment }) {
   const justNow = Date.now() - p.createdAt < 2 * 60_000 // the payment you just took stands out on return
   const detail = p.card ? `${p.card.brand} •••• ${p.card.last4}` : `Check #${p.check?.checkNumber}`
   const when = justNow ? 'Just now' : new Date(p.createdAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+  // Fades in when it first appears. Rows are keyed by id and the tabs stay mounted, so a row already on screen never fades again.
+  // Not LayoutAnimation: on the new architecture it crashed the app on iOS when Home took in a new payment.
+  const opacity = useRef(new Animated.Value(0)).current
+  useEffect(() => {
+    Animated.timing(opacity, { toValue: 1, duration: 400, useNativeDriver: true }).start()
+  }, [opacity])
   return (
-    <View style={[s.row, justNow && s.rowNew]}>
+    <Animated.View style={[s.row, justNow && s.rowNew, { opacity }]}>
       <Ionicons name={p.card ? 'card-outline' : 'document-text-outline'} size={22} color={colors.secondary} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={s.rowTitle} numberOfLines={1}>{p.customer}</Text>
@@ -150,7 +156,7 @@ export function PaymentRow({ payment: p }: { payment: Payment }) {
         <Text style={[s.rowTitle, { fontVariant: ['tabular-nums'] }]}>{money(p.amountCents)}</Text>
         <Text style={[s.pill, statusTone[p.status]]}>{p.status}</Text>
       </View>
-    </View>
+    </Animated.View>
   )
 }
 

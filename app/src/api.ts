@@ -1,8 +1,7 @@
 // Talks to the server: the session token, timeouts, readable errors, and loading payments.
 import * as SecureStore from 'expo-secure-store'
 import { router, useFocusEffect } from 'expo-router'
-import { useCallback, useReducer, useRef, useState } from 'react'
-import { LayoutAnimation } from 'react-native'
+import { useCallback, useReducer, useState } from 'react'
 import { summarize, type Payment } from '../../shared/validation'
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://workiz-payments.vercel.app'
@@ -85,28 +84,19 @@ export function addPayment(payment: Payment) {
 /** Payments for a query: the cached answer at once, then the server's answer each time the screen comes into view. */
 export function usePayments(query: Record<string, string>) {
   const qs = Object.entries(query).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')
-  const report = cache.get(qs)
-  const drawn = useRef(report) // what the screen shows right now
-  drawn.current = report
-  const [, redraw] = useReducer((n: number) => n + 1, 0)
+  const [, redraw] = useReducer((n: number) => n + 1, 0) // draws the screen again from the cache
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0) // "Try again" bumps it, which loads again
   useFocusEffect(
     useCallback(() => {
       let current = true // ignore answers to an older filter
-      // Redraws only on a real change, animated: new rows fade in and the rest slide down instead of the list jumping.
-      const show = (next: Report | undefined) => {
-        if (JSON.stringify(next) === JSON.stringify(drawn.current)) return
-        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut)
-        redraw()
-      }
-      show(cache.get(qs)) // another screen or a new payment may have changed it while this screen was hidden
+      redraw() // another screen or a new payment may have changed the cache while this screen was hidden
       api<Report>(`/payments?${qs}`).then(
         r => {
           if (!current) return
           cache.set(qs, r)
           setError('')
-          show(r)
+          redraw()
         },
         e => {
           if (!current) return
@@ -124,5 +114,5 @@ export function usePayments(query: Record<string, string>) {
     setError('') // show the spinner while it loads again
     setAttempt(attempt + 1)
   }
-  return { report, error, reload }
+  return { report: cache.get(qs), error, reload }
 }
