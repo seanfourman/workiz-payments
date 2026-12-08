@@ -117,6 +117,8 @@ export default function Pay() {
 
       {!!failure && <Banner message={failure} />}
       <Button title={failure ? 'Retry' : input.amountCents ? `Charge ${money(input.amountCents)}` : 'Charge'} icon={failure ? 'refresh' : 'lock-closed'} busy={sending} onPress={pay} />
+      {/* An iOS sheet only closes with a swipe down, so give it a visible way out. In the form, not the header: on iPhone Duo the header strip never took a tap. */}
+      <Button title="Cancel" tonal disabled={sending} onPress={() => router.back()} />
 
       {scanning === 'card' && (
         <Scanner title="Fit the card inside the frame" aspectRatio={1.586} read={scanCard} onClose={() => setScanning(undefined)}

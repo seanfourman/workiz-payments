@@ -25,6 +25,7 @@ The app and the server import the same `shared/validation.ts`, so a field is che
 | Login | `app/src/app/login.tsx` | Sends the credentials, stores the returned token |
 | Home | `app/src/app/(tabs)/index.tsx` | Today's total, the card/check split, statuses, the latest 5 payments |
 | Reports | `app/src/app/(tabs)/reports.tsx` | Filters by date range, method and status; totals from the server |
+| Account | `app/src/app/(tabs)/account.tsx` | Who is signed in, their all-time numbers, and Log out |
 | New payment | `app/src/app/pay.tsx` | Amount, then customer, then card (scan or type) or check (scan) |
 | Scanner | `app/src/Scanner.tsx` | Full-screen camera; passes the photo to the OCR |
 

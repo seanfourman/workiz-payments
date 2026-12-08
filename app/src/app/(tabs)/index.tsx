@@ -1,20 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { router } from 'expo-router'
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import Svg, { Circle } from 'react-native-svg'
 import { sum, summarize } from '../../../../shared/validation'
-import { dayStart, logout, usePayments } from '../../api'
+import { dayStart, usePayments } from '../../api'
 import { Loading, PaymentRow, colors, money, s, statusDot } from '../../ui'
 
 const R = 47 // the donut's radius: an 18-wide ring inside a 112 box
 const AROUND = 2 * Math.PI * R
-
-function confirmLogout() {
-  Alert.alert('Log out?', undefined, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Log out', style: 'destructive', onPress: () => logout().then(() => router.replace('/login')) },
-  ])
-}
 
 export default function Home() {
   // shortcut: loads every payment to show the latest ones; add a server-side limit once there are thousands.
@@ -31,21 +23,15 @@ export default function Home() {
 
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 96 }}>
-      <View style={{ flexDirection: 'row', backgroundColor: colors.slate, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 60 }}>
+      <View style={{ backgroundColor: colors.slate, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 60 }}>
         {/* Slate above the band, so pulling down past the top on iOS shows slate, not the grey background. */}
         <View style={{ position: 'absolute', left: 0, right: 0, top: -1000, height: 1000, backgroundColor: colors.slate }} />
-        <View style={{ flex: 1 }}>
-          <Text style={[s.label, { color: colors.onSlate }]}>Collected today</Text>
-          <Text style={[s.money, { color: 'white' }]}>{money(total.cents)}</Text>
-          <Text style={[s.body, { color: 'white' }]}>
-            {total.count} {total.count === 1 ? 'payment' : 'payments'}
-            {total.count > 0 && ` · ${money(Math.round(total.cents / total.count))} average`}
-          </Text>
-        </View>
-        {/* In the screen, not the header: on iPhone a button in the tab header never got the tap. */}
-        <Pressable onPress={confirmLogout} accessibilityRole="button" accessibilityLabel="Log out" style={({ pressed }) => [{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
-          <Ionicons name="log-out-outline" size={22} color="white" />
-        </Pressable>
+        <Text style={[s.label, { color: colors.onSlate }]}>Collected today</Text>
+        <Text style={[s.money, { color: 'white' }]}>{money(total.cents)}</Text>
+        <Text style={[s.body, { color: 'white' }]}>
+          {total.count} {total.count === 1 ? 'payment' : 'payments'}
+          {total.count > 0 && ` · ${money(Math.round(total.cents / total.count))} average`}
+        </Text>
       </View>
 
       <View style={[s.card, { marginHorizontal: 16, marginTop: -44 }]}>

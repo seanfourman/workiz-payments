@@ -8,7 +8,7 @@ import { colors, header } from '../../ui'
 const TAB_BAR_HEIGHT = 49
 
 // Filled icon on the active tab, outline on the others, like the Workiz app.
-const tabIcon = (name: 'home' | 'bar-chart') => ({ color, size, focused }: { color: unknown; size: number; focused: boolean }) => (
+const tabIcon = (name: 'home' | 'bar-chart' | 'person') => ({ color, size, focused }: { color: unknown; size: number; focused: boolean }) => (
   <Ionicons name={focused ? name : `${name}-outline`} color={color as string} size={size} />
 )
 
@@ -31,6 +31,7 @@ export default function TabsLayout() {
       >
         <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: tabIcon('home') }} />
         <Tabs.Screen name="reports" options={{ title: 'Reports', tabBarIcon: tabIcon('bar-chart') }} />
+        <Tabs.Screen name="account" options={{ title: 'Account', tabBarIcon: tabIcon('person') }} />
       </Tabs>
       {/* Add Payment from any screen: the yellow "+" floats above every tab, like in the Workiz app. */}
       <Pressable

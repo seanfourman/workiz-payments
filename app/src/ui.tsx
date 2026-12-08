@@ -1,7 +1,7 @@
 // The Workiz look (tokens from docs/research/workiz) and the few building blocks every screen shares.
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useState, type ComponentProps } from 'react'
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native'
+import { useRef, useState, type ComponentProps } from 'react'
+import { ActivityIndicator, Animated, Modal, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextInputProps } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { Payment } from '../../shared/validation'
 
@@ -101,6 +101,10 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
 export function Select<T extends string>({ title, options, value, onChange }: { title: string; options: [T, string, IconName?][]; value: T; onChange: (value: T) => void }) {
   const [open, setOpen] = useState(false)
   const insets = useSafeAreaInsets()
+  const { height } = useWindowDimensions()
+  const shown = useRef(new Animated.Value(0)).current // 0 = sheet below the screen, 1 = sheet up
+  const slide = (to: 0 | 1, done?: () => void) => Animated.timing(shown, { toValue: to, duration: to ? 260 : 200, useNativeDriver: true }).start(done)
+  const close = () => slide(0, () => setOpen(false))
   const label = options.find(([key]) => key === value)?.[1]
   return (
     <>
@@ -108,20 +112,23 @@ export function Select<T extends string>({ title, options, value, onChange }: { 
         <Text style={s.selectText}>{label}</Text>
         <Ionicons name="chevron-down" size={16} color={colors.text} />
       </Pressable>
-      <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setOpen(false)}>
-        <View style={s.backdrop}>
-          <Pressable style={{ flex: 1 }} onPress={() => setOpen(false)} accessibilityLabel="Close" />
-          <View style={[s.sheet, { paddingBottom: 16 + insets.bottom }]}>
+      {/* The sheet slides up from the bottom while the dim fades in, and slides back down on a choice or a tap outside. */}
+      <Modal visible={open} transparent animationType="none" statusBarTranslucent onShow={() => slide(1)} onRequestClose={close}>
+        <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+          <Animated.View style={[StyleSheet.absoluteFill, s.backdrop, { opacity: shown }]}>
+            <Pressable style={{ flex: 1 }} onPress={close} accessibilityLabel="Close" />
+          </Animated.View>
+          <Animated.View style={[s.sheet, { paddingBottom: 16 + insets.bottom, transform: [{ translateY: shown.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }] }]}>
             <View style={s.grabber} />
             <Text style={s.title}>{title}</Text>
             {options.map(([key, text, icon]) => (
-              <Pressable key={key} onPress={() => { onChange(key); setOpen(false) }} accessibilityRole="radio" accessibilityState={{ checked: key === value }} style={({ pressed }) => [s.option, pressed && s.pressed]}>
+              <Pressable key={key} onPress={() => { onChange(key); close() }} accessibilityRole="radio" accessibilityState={{ checked: key === value }} style={({ pressed }) => [s.option, pressed && s.pressed]}>
                 {icon && <Ionicons name={icon} size={22} color={colors.secondary} />}
                 <Text style={[s.body, { flex: 1 }]}>{text}</Text>
                 {key === value && <Ionicons name="checkmark" size={22} color={colors.text} />}
               </Pressable>
             ))}
-          </View>
+          </Animated.View>
         </View>
       </Modal>
     </>

@@ -8,14 +8,19 @@ const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://workiz-payments.verc
 
 // Kept in memory for requests and in the device keychain so the session survives a restart.
 let token: string | null = null
+let email = '' // shown on the Account tab
 export const isLoggedIn = () => token !== null
+export const userEmail = () => email
 export async function loadSession() {
   token = await SecureStore.getItemAsync('token')
+  email = (await SecureStore.getItemAsync('email')) ?? ''
 }
 
-async function setSession(value: string | null) {
+async function setSession(value: string | null, user = '') {
   token = value
+  email = user
   await (value ? SecureStore.setItemAsync('token', value) : SecureStore.deleteItemAsync('token'))
+  await (user ? SecureStore.setItemAsync('email', user) : SecureStore.deleteItemAsync('email'))
 }
 
 type Options = { method?: string; body?: object; headers?: Record<string, string> }
@@ -48,7 +53,7 @@ export async function api<T>(path: string, { method = 'GET', body, headers }: Op
 
 export async function login(email: string, password: string) {
   const { token } = await api<{ token: string }>('/login', { method: 'POST', body: { email, password } })
-  await setSession(token)
+  await setSession(token, email)
 }
 
 export async function logout() {
