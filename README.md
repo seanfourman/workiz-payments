@@ -6,7 +6,7 @@ A mobile app field technicians use to collect payments on the job, and the API b
 - **API:** Node.js + Express + TypeScript on Vercel, storing data in Upstash Redis.
 - **Live API:** https://workiz-payments.vercel.app (the app uses it by default)
 - **Android APK:** https://github.com/seanfourman/workiz-payments/releases/latest/download/workiz-payments.apk (EAS preview build, uses the live API)
-- **Video:** _link added after recording_
+- **Video:** https://www.youtube.com/watch?v=jgwdH-Dv5-I (2:59, the full flow on Android)
 
 Log in with `tech@workiz.com` / `Workiz123!`.
 
